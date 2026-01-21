@@ -1,4 +1,6 @@
 import streamlit as st
+from modules.pdf_extractor import extract_text_from_pdf
+from modules.text_cleaner import clean_text
 
 st.title("Intelligent Research Paper Summarizer")
 
