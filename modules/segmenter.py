@@ -1,8 +1,6 @@
 import re
 
-# =========================
 # HEADER GROUP DEFINITIONS
-# =========================
 
 FRONT_MATTER = [
     "abstract",
@@ -85,9 +83,7 @@ ALL_HEADERS = (
     + BACK_MATTER
 )
 
-# =========================
 # HEADER DETECTION LOGIC
-# =========================
 
 def normalize_header(line: str) -> str:
     line = line.strip().lower()
@@ -110,11 +106,6 @@ def is_header(line: str) -> bool:
 
     return norm in ALL_HEADERS
 
-
-
-# =========================
-# SEGMENTATION FUNCTIONS
-# =========================
 
 def segment_by_headings(text: str):
     sections = []
