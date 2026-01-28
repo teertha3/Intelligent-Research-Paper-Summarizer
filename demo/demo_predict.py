@@ -16,9 +16,9 @@ model = joblib.load(model_path)
 
 # Demo paragraphs
 demo_texts = [
-    "The cat sat on the mat. It was a sunny day.",
-    "Plants make their own food using sunlight, water, and carbon dioxide. This process helps them grow and produce oxygen.",
-    "Quantum entanglement represents a non-classical correlation between quantum systems."
+    "Online learning tools have become common in school education. This study examines how digital platforms such as video lectures and learning apps affect students’ study habits. A surveybased case study was conducted among secondary school students. The findings show that online tools can improve understanding and engagement when used properly, but excessive screen time may reduce focus. Balanced usage plays an important role in effective learning.",
+    "Previous research highlights both positive and negative effects of social media on education. Some studies suggest that social networking platforms enhance collaborative learning and peer interaction. Other studies emphasize issues such as procrastination, multitasking, and cognitive overload. The mixed findings indicate that the impact of social media depends on usage patterns and purpose.",
+    "Cognitive Load Theory suggests that excessive linguistic complexity can hinder comprehension. Readability metrics such as sentence length, lexical density, and syntactic depth provide measurable indicators of textual complexity. These features collectively influence reader engagement and understanding."
 ]
 
 # Extract features

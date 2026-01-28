@@ -14,55 +14,62 @@ def get_summarizer():
 
 
 def get_prompt(original_level, target_level):
-
     if target_level == "school":
         if original_level == "school":
             return (
-                "Summarize the following text concisely for school students.\n"
-                "- Keep language simple\n"
-                "- Do NOT oversimplify further\n"
-                "- Preserve original meaning\n\n"
+                "Summarize the following academic text for school-level readers.\n"
+                "- Use simple and clear language\n"
+                "- Shorten sentences and remove complex structure\n"
+                "- Keep the main idea and outcome only\n"
+                "- Avoid academic phrases and formal research wording\n"
+                "- Paraphrase instead of copying sentences\n\n"
             )
         return (
-            "Rewrite the following text for school students.\n"
-            "- Use very simple words\n"
-            "- Use short sentences\n"
-            "- Explain ideas clearly for beginners\n\n"
+            "Rewrite the following academic text for school students.\n"
+            "- Use very simple words and short sentences\n"
+            "- Explain ideas step-by-step\n"
+            "- Remove technical and academic language\n"
+            "- Do NOT copy phrases from the original text\n"
+            "- Focus on what happens and why it matters\n\n"
         )
 
     if target_level == "ug":
         if original_level == "ug":
             return (
-                "Summarize the following text concisely for undergraduate students.\n"
-                "- Use clear academic language\n"
-                "- Explain the purpose of the study\n"
-                "- Avoid repeating the same sentence\n"
-                "- Preserve technical accuracy\n\n"
+                "Summarize the following academic text for undergraduate students.\n"
+                "- Use clear and structured academic language\n"
+                "- Clearly state the purpose and key findings\n"
+                "- Remove redundant background information\n"
+                "- Paraphrase ideas instead of reusing sentences\n"
+                "- Maintain technical accuracy without over-detailing\n\n"
             )
         return (
-            "Summarize the following text for undergraduate students.\n"
-            "- Use clear academic language\n"
-            "- Mention key benefits and limitaions\n"
-            "- Include purpose and key findings\n"
-            "- Avoid repeating the same sentences\n"
-            "- Avoid unnecessary complexity\n\n"
+            "Summarize the following academic text for undergraduate students.\n"
+            "- Explain the study purpose, method, and findings\n"
+            "- Mention both benefits and limitations if present\n"
+            "- Use readable academic language\n"
+            "- Avoid sentence-level repetition\n"
+            "- Avoid expert-level depth\n\n"
         )
 
-    # target_level == "expert"
     if original_level == "expert":
         return (
-            "Provide a concise technical summary.\n"
-            "- Preserve terminology\n"
-            "- Focus on key points\n\n"
+            "Provide a concise expert-level summary of the following academic text.\n"
+            "- Preserve domain-specific terminology\n"
+            "- Remove introductory and general background content\n"
+            "- Focus on core arguments, methods, and conclusions\n"
+            "- Avoid explanatory or educational tone\n\n"
         )
+
     return (
-        "Provide a technical summary of the following text.\n"
-        "- Focus on analytical perspective\n"
-        "- Use formal academic language\n"
-        "- Avoid repeating background statements\n"
-        "- Emphasize implications or evaluation\n"
-        "- Assume prior domain knowledge\n\n"
+        "Provide an expert-level technical summary of the following academic text.\n"
+        "- Assume strong prior domain knowledge\n"
+        "- Focus on analytical insights, evaluation, or implications\n"
+        "- Remove basic explanations and contextual background\n"
+        "- Use formal, precise academic language\n"
+        "- Paraphrase rather than reuse original phrasing\n\n"
     )
+
 
 
 

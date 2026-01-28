@@ -38,11 +38,19 @@ if uploaded_file is not None:
         # Detect fallback
         is_fallback = all(sec["section"] == "chunk" for sec in sections)
 
-        # 4. Predict readability (for analysis only)
+        # 4. Predict readability
         for sec in sections:
             sec["readability"] = predict_readability(sec["text"])
+        st.subheader("📊 Readability Prediction per Section")
 
-        # 5. Summarization (Option 1 + Option 3)
+        for i, sec in enumerate(sections, 1):
+            st.markdown(
+                f"**Section {i}: `{sec['section']}` → "
+                f"Readability Level: `{sec['readability']}`**"
+        )
+
+
+        # 5. Summarization
         section_summaries = {
             "school": [],
             "ug": [],

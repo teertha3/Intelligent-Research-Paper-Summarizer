@@ -33,6 +33,7 @@ METHODOLOGY_HEADERS = [
     "proposed method",
     "proposed approach",
     "system model",
+    "system architecture",
     "model description",
     "algorithm",
     "implementation"
@@ -91,6 +92,10 @@ def normalize_header(line: str) -> str:
     # Remove numbering like "1.", "1.1", "III", etc.
     line = re.sub(r'^[\divxIVX]+\.*\d*\s*', '', line)
 
+    # Collapse spaced headers: "A B S T R A C T" → "abstract"
+    if re.fullmatch(r'(?:[a-z]\s+){2,}[a-z]', line):
+        line = line.replace(" ", "")
+
     # Remove trailing colon
     line = line.rstrip(':')
 
@@ -101,8 +106,9 @@ def is_header(line: str) -> bool:
     norm = normalize_header(line)
 
     # Header should be short (avoid normal sentences)
-    if len(norm.split()) > 6:
+    if len(norm.split()) > 8:
         return False
+
 
     return norm in ALL_HEADERS
 
@@ -111,9 +117,13 @@ def segment_by_headings(text: str):
     sections = []
     current_section = "unknown"
     buffer = []
-
     for line in text.split('\n'):
         if is_header(line):
+            header = normalize_header(line)
+
+            if header in BACK_MATTER:
+                break   
+
             if buffer:
                 sections.append({
                     "section": current_section,
@@ -121,7 +131,7 @@ def segment_by_headings(text: str):
                 })
                 buffer = []
 
-            current_section = normalize_header(line)
+            current_section = header
         else:
             buffer.append(line)
 
@@ -151,11 +161,24 @@ def fallback_chunking(text: str, chunk_size: int = 900):
 def segment_text(text: str):
     sections = segment_by_headings(text)
 
+    CONTENT_SECTIONS = (
+    FRONT_MATTER
+    + INTRODUCTION_HEADERS
+    + LITERATURE_HEADERS
+    + METHODOLOGY_HEADERS
+    + RESULTS_HEADERS
+    + DISCUSSION_HEADERS
+    + CONCLUSION_HEADERS
+)
+
+
     header_sections = [
-        s for s in sections if s["section"] != "unknown"
+        s for s in sections if s["section"] in CONTENT_SECTIONS
     ]
 
+
     if len(header_sections) < 2:
-        return fallback_chunking(text)
+        return fallback_chunking(text, chunk_size=300)
+
 
     return sections
