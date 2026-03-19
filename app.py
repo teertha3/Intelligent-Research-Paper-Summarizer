@@ -3,9 +3,34 @@ import streamlit as st
 from modules.pdf_extractor import extract_text_from_pdf
 from modules.text_cleaner import clean_text
 from modules.segmenter import segment_text
-from modules.readability_predictor import predict_readability
+from modules.readability_predictor import  predict_section_readability
 from modules.summarizer import generate_summary
 from modules.summary_aggregator import aggregate_section_summaries
+
+import os
+os.environ["STREAMLIT_WATCHER_TYPE"]="none"
+
+def clean_section_text(text):
+    headers = {
+        "abstract",
+        "introduction",
+        "methodology",
+        "methods",
+        "results",
+        "results and discussion",
+        "discussion",
+        "conclusion",
+        "conclusions"
+    }
+
+    lines = text.split("\n")
+    cleaned_lines = [
+        line for line in lines
+        if line.strip().lower() not in headers
+    ]
+
+    return " ".join(cleaned_lines)
+
 
 
 st.set_page_config(
@@ -40,17 +65,33 @@ if uploaded_file is not None:
 
         # 4. Predict readability
         for sec in sections:
-            sec["readability"] = predict_readability(sec["text"])
-        st.subheader("📊 Readability Prediction per Section")
+            sec["readability"] = predict_section_readability(sec["text"],section_name=sec["section"])
+
+        st.subheader("📊 Input Text Complexity Analysis")
+
+        complexity_map = {
+            "school": "Low Complexity (Simple Language)",
+            "ug": "Medium Complexity (Academic Language)",
+            "expert": "High Complexity (Technical Language)"
+        }
 
         for i, sec in enumerate(sections, 1):
+            if sec["section"] in {"unknown", "title"}:
+                section_name = "Title"
+            else:
+                section_name = sec["section"].replace("_", " ").title()
+            complexity_label = complexity_map.get(sec["readability"], sec["readability"])
             st.markdown(
-                f"**Section {i}: `{sec['section']}` → "
-                f"Readability Level: `{sec['readability']}`**"
+                f"**Section {i}: `{section_name}`**  \n"
+                f"Input Complexity: **{complexity_label}**"
+        )
+        st.info(
+            "Input complexity reflects the linguistic difficulty of the source text. "
+            "Audience-specific summaries are generated independently."
         )
 
 
-        # 5. Summarization
+        # 5. Summarization (FIXED)
         section_summaries = {
             "school": [],
             "ug": [],
@@ -59,33 +100,40 @@ if uploaded_file is not None:
 
         if is_fallback:
             merged_text = " ".join(sec["text"] for sec in sections)
+            merged_text = clean_section_text(merged_text)
 
             section_summaries["school"].append(
-                generate_summary(merged_text, "school", "school")
+                generate_summary(merged_text, "school", "Full Paper")
             )
             section_summaries["ug"].append(
-                generate_summary(merged_text, "ug", "ug")
+                generate_summary(merged_text, "ug", "Full Paper")
             )
             section_summaries["expert"].append(
-                generate_summary(merged_text, "expert", "expert")
+                generate_summary(merged_text, "expert", "Full Paper")
             )
 
         else:
             for sec in sections:
-                text = sec["text"]
+                if sec["section"] == "abstract":
+                    continue   # DO NOT summarize abstract
+                text = clean_section_text(sec["text"])
+                section_name = sec["section"]
 
                 section_summaries["school"].append(
-                    generate_summary(text, "school", "school")
+                    generate_summary(text, "school", section_name)
                 )
                 section_summaries["ug"].append(
-                    generate_summary(text, "ug", "ug")
+                    generate_summary(text, "ug", section_name)
                 )
                 section_summaries["expert"].append(
-                    generate_summary(text, "expert", "expert")
+                    generate_summary(text, "expert", section_name)
                 )
 
-        # 6. Aggregate summaries
+        # 6. Aggregate summaries (CORRECT)
         final_summaries = aggregate_section_summaries(section_summaries)
+
+
+
 
     st.success("Summaries generated successfully!")
 

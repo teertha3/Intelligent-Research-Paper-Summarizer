@@ -3,22 +3,24 @@ import re
 # HEADER GROUP DEFINITIONS
 
 FRONT_MATTER = [
-    "abstract",
-    "keywords",
-    "index terms"
+    "abstract"
 ]
 
 INTRODUCTION_HEADERS = [
     "introduction",
     "background",
     "problem statement",
+    "theoretical background",
     "motivation",
     "objectives",
+    "objectives of study",
     "scope of the study"
 ]
 
 LITERATURE_HEADERS = [
     "literature review",
+    "review of literature",
+    "review of related literature",
     "related work",
     "previous work",
     "state of the art",
@@ -28,10 +30,13 @@ LITERATURE_HEADERS = [
 METHODOLOGY_HEADERS = [
     "methodology",
     "methods",
+    "research methodology",
     "materials and methods",
     "experimental setup",
+    "existing system",
     "proposed method",
     "proposed approach",
+    "modules",
     "system model",
     "system architecture",
     "model description",
@@ -45,7 +50,9 @@ RESULTS_HEADERS = [
     "evaluation",
     "performance analysis",
     "analysis and results",
+    "analysis and discussions",
     "findings",
+    "findings and discussions",
     "observations"
 ]
 
@@ -60,6 +67,7 @@ CONCLUSION_HEADERS = [
     "conclusions",
     "summary",
     "concluding remarks",
+    "suggestions",
     "future work",
     "limitations and future work"
 ]
@@ -67,6 +75,7 @@ CONCLUSION_HEADERS = [
 BACK_MATTER = [
     "acknowledgment",
     "acknowledgement",
+    "acknowledgements",
     "references",
     "bibliography",
     "appendix",
@@ -90,7 +99,12 @@ def normalize_header(line: str) -> str:
     line = line.strip().lower()
 
     # Remove numbering like "1.", "1.1", "III", etc.
-    line = re.sub(r'^[\divxIVX]+\.*\d*\s*', '', line)
+    line = re.sub(
+    r'^\s*(\d+(\.\d+)*|[ivxlcdm]+)\.?\s+',
+    '',
+    line
+)
+
 
     # Collapse spaced headers: "A B S T R A C T" → "abstract"
     if re.fullmatch(r'(?:[a-z]\s+){2,}[a-z]', line):
@@ -110,7 +124,11 @@ def is_header(line: str) -> bool:
         return False
 
 
-    return norm in ALL_HEADERS
+    return any(
+    norm == h or norm.startswith(h)
+    for h in ALL_HEADERS
+)
+
 
 
 def segment_by_headings(text: str):
@@ -121,6 +139,13 @@ def segment_by_headings(text: str):
         if is_header(line):
             header = normalize_header(line)
 
+        # Drop keywords/index terms completely
+            if header in {"keywords", "index terms"}:
+                buffer = []
+                current_section = "skip"
+                continue
+
+
             if header in BACK_MATTER:
                 break   
 
@@ -129,13 +154,13 @@ def segment_by_headings(text: str):
                     "section": current_section,
                     "text": " ".join(buffer).strip()
                 })
-                buffer = []
+            buffer = []
 
             current_section = header
         else:
             buffer.append(line)
 
-    if buffer:
+    if buffer and current_section != "skip":
         sections.append({
             "section": current_section,
             "text": " ".join(buffer).strip()
@@ -178,7 +203,8 @@ def segment_text(text: str):
 
 
     if len(header_sections) < 2:
-        return fallback_chunking(text, chunk_size=300)
+        return fallback_chunking(text, chunk_size=600)
+
 
 
     return sections

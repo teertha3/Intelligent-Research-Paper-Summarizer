@@ -34,11 +34,11 @@ def extract_features(text):
     num_words = len(words)
     num_sentences = max(1, len(sentences))
 
-    avg_sentence_length = num_words / num_sentences if num_words else 0
     avg_word_length = np.mean([len(w) for w in words]) if num_words else 0
 
     flesch_reading_ease = textstat.flesch_reading_ease(text)
     gunning_fog = textstat.gunning_fog(text)
+    gunning_fog = min(gunning_fog, 20)
 
     unique_words = len(set(words))
     type_token_ratio = unique_words / num_words if num_words else 0
@@ -62,10 +62,24 @@ def extract_features(text):
     avg_zipf_frequency = sum(zipf_scores) / num_words if num_words else 0
 
     sentence_lengths = [
-        len([w for w in word_tokenize(s) if w.isalpha()])
-        for s in sentences
+    len([w for w in word_tokenize(s) if w.isalpha()])
+    for s in sentences
     ]
-    sentence_variance = np.var(sentence_lengths) if len(sentence_lengths) > 1 else 0
+
+
+    
+    avg_sentence_length = (
+        np.percentile(sentence_lengths, 75)
+        if sentence_lengths else 0
+    )
+
+    avg_sentence_length = min(avg_sentence_length, 35)
+
+    sentence_variance = (
+    np.var(sentence_lengths)
+    if len(sentence_lengths) > 1 else 0
+    )
+
 
     return {
         "avg_sentence_length": avg_sentence_length,

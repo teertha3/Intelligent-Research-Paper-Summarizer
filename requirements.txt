@@ -1,30 +1,14 @@
-**Software Requirements**
-
-- **Programming Language:** Python
-- **Web Interface:** Streamlit
-- **PDF/Text Processing Libraries:** PyMuPDF (`fitz`), pdfminer.six, NLTK, spaCy
-- **Machine Learning Libraries:** scikit-learn (Logistic Regression, Random Forest, XGBoost), joblib, pickle
-- **Transformer/NLP Libraries:** `transformers` (BART, T5, Pegasus)
-- **Data Manipulation:** pandas, numpy
-- **Data Visualization:** matplotlib, plotly, seaborn
-- **Operating System:** Windows 10 (or higher)
-
-***
-
-**Hardware Requirements**
-
-- **Processor:** Intel i3 or higher
-- **RAM:** Minimum 8 GB
-
-***
-
-**Summary of Capabilities**
-
-- Upload PDF research papers via Streamlit.
-- Extract and clean text from PDFs.
-- Segment text into sections or chunks.
-- Extract linguistic and statistical features for readability.
-- Classify readability per section using ML models.
-- Summarize each section/text chunk at three expertise levels using transformer models.
-- Visualize readability trends using plots.
-- Allow download of summaries and visualization outputs through the UI.
+streamlit==1.44.1
+google-generativeai==0.8.6
+python-dotenv==1.2.1
+nltk==3.8.1
+PyMuPDF==1.26.7
+pdfminer.six
+scikit-learn==1.5.1
+pandas==2.3.2
+plotly==6.5.0
+textstat==0.7.12
+xgboost==3.1.2
+matplotlib==3.7.2
+seaborn==0.13.2
+joblib==1.4.2

@@ -1,112 +1,279 @@
-import streamlit as st
-from transformers import pipeline
+import re
+from typing import List
+from collections import Counter
+import torch
+from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+import nltk
 
-@st.cache_resource
-def load_summarizer():
-    return pipeline(
-    "text2text-generation",
-    model="google/flan-t5-base"
+# -----------------------------
+# NLTK SETUP
+# -----------------------------
+nltk.download("punkt", quiet=True)
+from nltk.tokenize import sent_tokenize
+
+# -----------------------------
+# MODEL CONFIG
+# -----------------------------
+MODEL_NAME = "google/flan-t5-base"
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+
+tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+model = AutoModelForSeq2SeqLM.from_pretrained(MODEL_NAME).to(device)
+
+model.eval()
+
+print(f"Model loaded on {device}")
+
+# -----------------------------
+# PROMPTS
+# -----------------------------
+LEVEL_PROMPTS = {
+
+    "school": (
+        "You are a helpful teacher explaining research to school students.\n\n"
+
+        "Task: Summarize the following academic text for students aged 12–14.\n"
+        "Write one paragraph of 5–6 short sentences.\n\n"
+
+        "Guidelines:\n"
+        "- Use very simple everyday words.\n"
+        "- Replace technical terms with easy explanations.\n"
+        "- Explain ideas in a way a middle-school student can understand.\n"
+        "- Focus only on the main purpose and benefits of the system.\n\n"
+
+        "Rules:\n"
+        "- Do not copy complex sentences from the text.\n"
+        "- Do not use technical terms like architecture, algorithm, pipeline, API, or visualization.\n"
+        "- If a technical term appears, explain it in simple words.\n"
+        "- Write clear and short sentences.\n"
+        "- Write one paragraph only.\n\n"
+
+        "Text:\n"
+    ),
+
+    "ug": (
+        "You are an assistant that writes clear academic summaries.\n\n"
+
+        "Task: Summarize the following academic text for undergraduate students "
+        "in one paragraph of about 8–10 sentences.\n\n"
+
+        "Explain clearly:\n"
+        "- the research objective\n"
+        "- the method or system proposed\n"
+        "- how it works\n"
+        "- the main findings or benefits\n\n"
+
+        "Rules:\n"
+        "- Only use information present in the text.\n"
+        "- Do not invent results.\n"
+        "- Preserve important relationships or comparisons.\n"
+        "- Avoid repeating the same phrase at the start of sentences.\n"
+        "- Write one coherent paragraph.\n\n"
+
+        "Text:\n"
+    ),
+
+    "expert": (
+        "You are an expert research assistant that writes technical summaries.\n\n"
+
+        "Task: Summarize the following academic text for expert readers "
+        "in one paragraph of 10–12 sentences.\n\n"
+
+        "The summary must clearly describe:\n"
+        "- the research problem\n"
+        "- dataset or input features used\n"
+        "- algorithms or models applied\n"
+        "- system architecture or pipeline\n"
+        "- key results or contributions\n\n"
+
+        "Guidelines:\n"
+        "- Use precise academic language.\n"
+        "- Mention specific algorithms, models, or methods when available.\n"
+        "- Mention system components or modules if described.\n"
+        "- Preserve technical meaning.\n"
+        "- Avoid generic phrases like 'this study shows'.\n"
+        "- Write one coherent technical paragraph.\n\n"
+
+        "Text:\n"
+    ),
+}
+
+# -----------------------------
+# GENERATION SETTINGS
+# -----------------------------
+GENERATION_CONFIG = {
+    "school": dict(max_new_tokens=120),
+    "ug": dict(max_new_tokens=180),
+    "expert": dict(max_new_tokens=260),
+}
+
+# -----------------------------
+# KEY SENTENCE EXTRACTION
+# -----------------------------
+def extract_key_sentences(text, max_sentences=10):
+
+    sentences = sent_tokenize(text)
+
+    if len(sentences) <= max_sentences:
+        return text
+
+    words = re.findall(r'\w+', text.lower())
+
+    freq = Counter(words)
+
+    sentence_scores = {}
+
+    for sent in sentences:
+
+        score = 0
+
+        for word in re.findall(r'\w+', sent.lower()):
+            score += freq[word]
+
+        sentence_scores[sent] = score
+
+    ranked = sorted(
+        sentence_scores,
+        key=sentence_scores.get,
+        reverse=True
     )
 
+    selected = ranked[:max_sentences]
 
-def get_summarizer():
-    return load_summarizer()
+    ordered = [s for s in sentences if s in selected]
 
+    return " ".join(ordered)
 
-def get_prompt(original_level, target_level):
-    if target_level == "school":
-        if original_level == "school":
-            return (
-                "Summarize the following academic text for school-level readers.\n"
-                "- Use simple and clear language\n"
-                "- Shorten sentences and remove complex structure\n"
-                "- Keep the main idea and outcome only\n"
-                "- Avoid academic phrases and formal research wording\n"
-                "- Paraphrase instead of copying sentences\n\n"
-            )
-        return (
-            "Rewrite the following academic text for school students.\n"
-            "- Use very simple words and short sentences\n"
-            "- Explain ideas step-by-step\n"
-            "- Remove technical and academic language\n"
-            "- Do NOT copy phrases from the original text\n"
-            "- Focus on what happens and why it matters\n\n"
-        )
+# -----------------------------
+# TEXT CHUNKING
+# -----------------------------
+def chunk_text(text: str, max_chars: int = 1600) -> List[str]:
 
-    if target_level == "ug":
-        if original_level == "ug":
-            return (
-                "Summarize the following academic text for undergraduate students.\n"
-                "- Use clear and structured academic language\n"
-                "- Clearly state the purpose and key findings\n"
-                "- Remove redundant background information\n"
-                "- Paraphrase ideas instead of reusing sentences\n"
-                "- Maintain technical accuracy without over-detailing\n\n"
-            )
-        return (
-            "Summarize the following academic text for undergraduate students.\n"
-            "- Explain the study purpose, method, and findings\n"
-            "- Mention both benefits and limitations if present\n"
-            "- Use readable academic language\n"
-            "- Avoid sentence-level repetition\n"
-            "- Avoid expert-level depth\n\n"
-        )
+    sentences = sent_tokenize(text)
 
-    if original_level == "expert":
-        return (
-            "Provide a concise expert-level summary of the following academic text.\n"
-            "- Preserve domain-specific terminology\n"
-            "- Remove introductory and general background content\n"
-            "- Focus on core arguments, methods, and conclusions\n"
-            "- Avoid explanatory or educational tone\n\n"
-        )
+    chunks = []
+    current = ""
 
-    return (
-        "Provide an expert-level technical summary of the following academic text.\n"
-        "- Assume strong prior domain knowledge\n"
-        "- Focus on analytical insights, evaluation, or implications\n"
-        "- Remove basic explanations and contextual background\n"
-        "- Use formal, precise academic language\n"
-        "- Paraphrase rather than reuse original phrasing\n\n"
+    for sent in sentences:
+
+        if len(current) + len(sent) <= max_chars:
+            current = (current + " " + sent).strip()
+        else:
+            chunks.append(current.strip())
+            current = sent
+
+    if current:
+        chunks.append(current.strip())
+
+    return chunks
+
+# -----------------------------
+# CLEAN SECTION HEADERS
+# -----------------------------
+def preprocess_section_text(text: str, section_name=None):
+
+    text = text.strip()
+
+    if not text:
+        return ""
+    lines = text.split("\n")
+
+    if len(lines) > 1 and len(lines[0].split()) > 4:
+        text = "\n".join(lines[1:])
+
+    if section_name:
+        pattern = rf'^\s*(\d+(\.\d+)*\s*)?{re.escape(section_name)}\s*[:\-]?\s+'
+        text = re.sub(pattern, '', text, flags=re.IGNORECASE)
+
+    text = re.sub(
+        r'^\s*(abstract|introduction|conclusion|results)\s*[:\-]?\s+',
+        '',
+        text,
+        flags=re.IGNORECASE,
     )
 
+    return text.strip()
 
+# -----------------------------
+# MODEL CALL
+# -----------------------------
+def _generate_single_summary(text: str, level: str):
 
+    text = text[:2500]
 
-def get_length_params(target_level):
-    if target_level=="school":
-        return 120, 60
+    prompt = LEVEL_PROMPTS[level] + text.strip()
 
-    if target_level == "ug":
-        return 170, 90
+    inputs = tokenizer(
+        prompt,
+        return_tensors="pt",
+        truncation=True,
+        max_length=512,
+    ).to(device)
 
-    return 220,120
+    with torch.no_grad():
 
-def generate_summary(text, original_level, target_level):
-    summarizer = get_summarizer()   # ✅ LOADS CACHED MODEL HERE
+        output = model.generate(
+            **inputs,
+            num_beams=1,
+            do_sample=False,
+            no_repeat_ngram_size=3,
+            repetition_penalty=1.2,
+            pad_token_id=tokenizer.eos_token_id,
+            early_stopping=True,
+            **GENERATION_CONFIG[level],
+        )
 
-    prompt = get_prompt(original_level, target_level)
-    max_len, min_len = get_length_params(target_level)
+    summary = tokenizer.decode(output[0], skip_special_tokens=True)
 
-    input_text = prompt + text[:2000]  # token safety
-
-    summary = summarizer(
-        input_text,
-        max_length=max_len,
-        min_length=min_len,
-        do_sample=False,
-        no_repeat_ngram_size=3,
-        repetition_penalty=1.2
-    )[0]["generated_text"]
-
-
+    summary = re.sub(r"\s+", " ", summary)
+    summary = re.sub(r'\b(\w+)( \1\b)+', r'\1', summary)
 
     return summary.strip()
 
+# -----------------------------
+# FINAL SUMMARY FUNCTION
+# -----------------------------
+def generate_summary(text: str, level: str, section_name=None):
 
-def summarize_section(section_text, section_level):
-    return {
-        "school": generate_summary(section_text, section_level, "school"),
-        "ug": generate_summary(section_text, section_level, "ug"),
-        "expert": generate_summary(section_text, section_level, "expert")
-    }
+    text = preprocess_section_text(text, section_name)
+
+    if not text:
+        return ""
+
+    # Extract key sentences first
+    important_text = extract_key_sentences(text, max_sentences=10)
+
+    chunks = chunk_text(important_text)
+
+    chunk_summaries = []
+
+    for chunk in chunks:
+
+        s = _generate_single_summary(chunk, level)
+
+        if s:
+            chunk_summaries.append(s)
+
+    if not chunk_summaries:
+        return ""
+
+    combined = " ".join(chunk_summaries)
+
+    if len(chunk_summaries) > 1:
+
+        combined_prompt = (
+            "Combine the following partial summaries into ONE coherent paragraph. "
+            "Remove repetition and keep only the most important information. "
+            "Do not add new information.\n\n"
+            + combined
+        )
+
+        final_summary = _generate_single_summary(combined_prompt, level)
+
+    else:
+        final_summary = chunk_summaries[0]
+
+    final_summary = re.sub(r"\s+", " ", final_summary)
+
+    return final_summary.strip()
